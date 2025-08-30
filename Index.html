@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoVisits - Service de Tracking avec Géolocalisation</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --info: #7209b7;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7ff;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 0;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            margin: 1.5rem 0;
+            color: var(--secondary);
+        }
+        
+        h3 {
+            font-size: 1.4rem;
+            margin: 1rem 0;
+            color: var(--primary);
+        }
+        
+        p {
+            margin-bottom: 1rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .code-container {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 1.5rem 0;
+            overflow-x: auto;
+            position: relative;
+        }
+        
+        .btn {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+        
+        .btn-copy {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 1rem 0;
+        }
+        
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        input, textarea, select {
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            margin-top: 3rem;
+            background: var(--dark);
+            color: white;
+        }
+        
+        .map-container {
+            height: 400px;
+            background: #eaeaea;
+            border-radius: 10px;
+            margin: 1.5rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #666;
+        }
+        
+        .visits-list {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 1.5rem;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        
+        .visit-item {
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        .visit-item:last-child {
+            border-bottom: none;
+        }
+        
+        .visit-location {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .flag {
+            width: 24px;
+            height: 16px;
+            object-fit: cover;
+            border-radius: 2px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        @media (max-width: 968px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .visit-item {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>GeoVisits</h1>
+            <p>Service avancé de tracking avec géolocalisation des visiteurs</p>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Comment utiliser GeoVisits</h2>
+            <p>Intégrez le code de tracking suivant sur votre site web pour commencer à tracker les visites avec géolocalisation :</p>
+            
+            <div class="code-container">
+                <button class="btn btn-copy" onclick="copyCode()">Copier</button>
+                <pre><code id="tracking-code">&lt;script&gt;
+// Génère un identifiant unique pour ce site
+const siteId = 'site_' + Math.random().toString(36).substr(2, 9);
+localStorage.setItem('geovisits_site_id', siteId);
+
+// Fonction pour obtenir la localisation via API
+async function getGeolocationData() {
+    try {
+        // Utilisation d'une API de géolocalisation gratuite
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        return {
+            country: data.country_name,
+            countryCode: data.country_code,
+            city: data.city,
+            region: data.region,
+            latitude: data.latitude,
+            longitude: data.longitude,
+            ip: data.ip
+        };
+    } catch (error) {
+        console.error('Erreur de géolocalisation:', error);
+        return {
+            country: 'Inconnu',
+            countryCode: 'UN',
+            city: 'Inconnu',
+            region: 'Inconnu',
+            latitude: null,
+            longitude: null,
+            ip: 'Inconnu'
+        };
+    }
+}
+
+// Envoie les données de visite au serveur de tracking
+async function trackVisit() {
+    const geolocation = await getGeolocationData();
+    
+    const data = {
+        siteId: siteId,
+        url: window.location.href,
+        referrer: document.referrer || 'direct',
+        timestamp: new Date().toISOString(),
+        userAgent: navigator.userAgent,
+        language: navigator.language,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        country: geolocation.country,
+        countryCode: geolocation.countryCode,
+        city: geolocation.city,
+        region: geolocation.region,
+        latitude: geolocation.latitude,
+        longitude: geolocation.longitude,
+        ip: geolocation.ip
+    };
+    
+    // Envoi des données à l'API (simulé ici)
+    console.log('Données de tracking avec géolocalisation envoyées:', data);
+    
+    // Enregistrement dans le localStorage pour démonstration
+    const visits = JSON.parse(localStorage.getItem('geovisits_visits') || '[]');
+    visits.push(data);
+    localStorage.setItem('geovisits_visits', JSON.stringify(visits));
+    
+    return data;
+}
+
+// Track la visite actuelle
+trackVisit();
+
+// Écoute les changements de page (pour les SPA)
+let lastUrl = location.href; 
+new MutationObserver(() => {
+    const url = location.href;
+    if (url !== lastUrl) {
+        lastUrl = url;
+        setTimeout(() => trackVisit(), 1000);
+    }
+}).observe(document, {subtree: true, childList: true});
+&lt;/script&gt;</code></pre>
+            </div>
+            
+            <p>Après avoir ajouté ce code à votre site, les visites seront enregistrées avec les données de géolocalisation et vous pourrez les visualiser sur cette page.</p>
+        </div>
+        
+        <div class="card">
+            <h2>Tableau de bord de suivi géolocalisé</h2>
+            <p>Voici les statistiques de visites pour votre site avec les données de localisation :</p>
+            
+            <div class="dashboard">
+                <div class="stat-card">
+                    <h3>Visites totales</h3>
+                    <div class="stat-number" id="total-visits">0</div>
+                    <p>Nombre total de visites enregistrées</p>
+                </div>
+                
+                <div class="stat-card">
+                    <h3>Pays uniques</h3>
+                    <div class="stat-number" id="total-countries">0</div>
+                    <p>Nombre de pays différents</p>
+                </div>
+                
+                <div class="stat-card">
+                    <h3>Villes uniques</h3>
+                    <div class="stat-number" id="total-cities">0</div>
+                    <p>Nombre de villes différentes</p>
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div>
+                    <h3>Carte des visites (simulée)</h3>
+                    <div class="map-container">
+                        Carte mondiale interactive des visites (intégration avec Leaflet/Google Maps possible)
+                    </div>
+                    
+                    <h3>Répartition par pays</h3>
+                    <div id="countries-chart">
+                        <p>Graphique des pays les plus fréquents (simulation)</p>
+                        <div style="height: 300px; background: #f0f0f0; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                            Graphique à bares des pays - Intégration avec Chart.js possible
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3>Top 5 des pays</h3>
+                    <div id="top-countries"></div>
+                    
+                    <h3>Top 5 des villes</h3>
+                    <div id="top-cities"></div>
+                </div>
+            </div>
+            
+            <h3>Détail des visites avec localisation</h3>
+            <div class="visits-list" id="visits-container"></div>
+        </div>
+        
+        <div class="card">
+            <h2>Générer un code personnalisé</h2>
+            <p>Pour un suivi plus avancé, vous pouvez personnaliser votre code de tracking :</p>
+            
+            <form id="customize-form">
+                <div>
+                    <label for="site-name">Nom du site :</label>
+                    <input type="text" id="site-name" placeholder="Mon Site Web">
+                </div>
+                
+                <div>
+                    <label for="geo-precision">Précision de géolocalisation :</label>
+                    <select id="geo-precision">
+                        <option value="country">Pays seulement</option>
+                        <option value="city" selected>Ville et pays</option>
+                        <option value="full">Position complète (ville, région, pays)</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="track-goals">Suivre les conversions :</label>
+                    <input type="checkbox" id="track-goals"> Activer le suivi des objectifs
+                </div>
+                
+                <div>
+                    <label for="exclude-bots">Exclure les bots :</label>
+                    <input type="checkbox" id="exclude-bots" checked> Exclure les visites des robots
+                </div>
+                
+                <button type="button" class="btn" onclick="generateCustomCode()">Générer le code personnalisé</button>
+            </form>
+            
+            <div class="code-container" id="custom-code-container" style="display: none;">
+                <button class="btn btn-copy" onclick="copyCustomCode()">Copier</button>
+                <pre><code id="custom-code"></code></pre>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <p>GeoVisits &copy; 2023 - Service de tracking avec géolocalisation</p>
+            <p>Note: Cette démo utilise le stockage local de votre navigateur. Dans une vraie application, les données seraient envoyées à un serveur.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Fonction pour copier le code de tracking
+        function copyCode() {
+            const code = document.getElementById('tracking-code').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Code copié avec succès!');
+            });
+        }
+        
+        // Fonction pour copier le code personnalisé
+        function copyCustomCode() {
+            const code = document.getElementById('custom-code').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Code personnalisé copié avec succès!');
+            });
+        }
+        
+        // Fonction pour générer un code personnalisé
+        function generateCustomCode() {
+            const siteName = document.getElementById('site-name').value || 'Mon Site';
+            const geoPrecision = document.getElementById('geo-precision').value;
+            const trackGoals = document.getElementById('track-goals').checked;
+            const excludeBots = document.getElementById('exclude-bots').checked;
+            
+            let customCode = `<script>
+// GeoVisits - Code personnalisé pour ${siteName}
+const siteId = '${siteName.replace(/\s+/g, '_').toLowerCase()}_' + Math.random().toString(36).substr(2, 9);
+localStorage.setItem('geovisits_site_id', siteId);
+
+// Fonction pour obtenir la localisation via API
+async function getGeolocationData() {
+    try {
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        return {
+            country: data.country_name,
+            countryCode: data.country_code,
+            city: data.city,
+            region: data.region,
+            latitude: data.latitude,
+            longitude: data.longitude,
+            ip: data.ip
+        };
+    } catch (error) {
+        console.error('Erreur de géolocalisation:', error);
+        return {
+            country: 'Inconnu',
+            countryCode: 'UN',
+            city: 'Inconnu',
+            region: 'Inconnu',
+            latitude: null,
+            longitude: null,
+            ip: 'Inconnu'
+        };
+    }
+}
+
+// Envoie les données de visite au serveur de tracking
+async function trackVisit() {
+    ${excludeBots ? `
+    // Vérification pour exclure les bots
+    const botPattern = /bot|crawl|spider|slurp|baidu|google|yandex|bing|facebook|twitter|pinterest|linkedin|instagram|headless/i;
+    if (botPattern.test(navigator.userAgent)) {
+        return; // Ne pas tracker les bots
+    }
+    ` : ''}
+    
+    const geolocation = await getGeolocationData();
+    
+    const data = {
+        siteId: siteId,
+        url: window.location.href,
+        referrer: document.referrer || 'direct',
+        timestamp: new Date().toISOString(),
+        userAgent: navigator.userAgent,
+        language: navigator.language,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ${geoPrecision === 'country' ? `
+        country: geolocation.country,
+        countryCode: geolocation.countryCode,
+        ip: geolocation.ip
+        ` : geoPrecision === 'city' ? `
+        country: geolocation.country,
+        countryCode: geolocation.countryCode,
+        city: geolocation.city,
+        ip: geolocation.ip
+        ` : `
+        country: geolocation.country,
+        countryCode: geolocation.countryCode,
+        city: geolocation.city,
+        region: geolocation.region,
+        latitude: geolocation.latitude,
+        longitude: geolocation.longitude,
+        ip: geolocation.ip
+        `}
+    };
+    
+    // Envoi des données à l'API
+    console.log('Données de tracking avec géolocalisation envoyées pour ${siteName}:', data);
+    
+    // Enregistrement dans le localStorage pour démonstration
+    const visits = JSON.parse(localStorage.getItem('geovisits_visits') || '[]');
+    visits.push(data);
+    localStorage.setItem('geovisits_visits', JSON.stringify(visits));
+    
+    ${trackGoals ? `
+    // Suivi des objectifs de conversion
+    window.trackGoal = function(goalName, value) {
+        const goalData = {
+            type: 'goal',
+            goal: goalName,
+            value: value || 1,
+            timestamp: new Date().toISOString(),
+            url: window.location.href
+        };
+        console.log('Objectif enregistré:', goalData);
+    };
+    ` : ''}
+    
+    return data;
+}
+
+trackVisit();
+
+// Écoute les changements de page
+let lastUrl = location.href; 
+new MutationObserver(() => {
+    const url = location.href;
+    if (url !== lastUrl) {
+        lastUrl = url;
+        setTimeout(() => trackVisit(), 1000);
+    }
+}).observe(document, {subtree: true, childList: true});
+<\/script>`;
+            
+            document.getElementById('custom-code').textContent = customCode;
+            document.getElementById('custom-code-container').style.display = 'block';
+        }
+        
+        // Fonction pour afficher les statistiques
+        function updateStats() {
+            const visits = JSON.parse(localStorage.getItem('geovisits_visits') || '[]');
+            
+            // Mettre à jour les compteurs
+            document.getElementById('total-visits').textContent = visits.length;
+            
+            // Compter les pays et villes uniques
+            const uniqueCountries = new Set(visits.map(visit => visit.country).filter(c => c && c !== 'Inconnu'));
+            const uniqueCities = new Set(visits.map(visit => visit.city).filter(c => c && c !== 'Inconnu'));
+            
+            document.getElementById('total-countries').textContent = uniqueCountries.size;
+            document.getElementById('total-cities').textContent = uniqueCities.size;
+            
+            // Calculer les pays et villes les plus fréquents
+            const countryCount = {};
+            const cityCount = {};
+            
+            visits.forEach(visit => {
+                if (visit.country && visit.country !== 'Inconnu') {
+                    countryCount[visit.country] = (countryCount[visit.country] || 0) + 1;
+                }
+                
+                if (visit.city && visit.city !== 'Inconnu') {
+                    cityCount[visit.city] = (cityCount[visit.city] || 0) + 1;
+                }
+            });
+            
+            // Trier les pays et villes par fréquence
+            const sortedCountries = Object.entries(countryCount)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+                
+            const sortedCities = Object.entries(cityCount)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+            
+            // Afficher les tops
+            const topCountriesContainer = document.getEle
